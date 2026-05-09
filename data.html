@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据分析与决策支持系统</title>
+    <meta name="theme-color" content="#0f1117">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="msapplication-TileColor" content="#0f1117">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --background: #0f1117;
+            --foreground: #f8fafc;
+            --card: #171b26;
+            --card-foreground: #f8fafc;
+            --primary: #c4956a;
+            --primary-foreground: #14161f;
+            --secondary: #1e2230;
+            --secondary-foreground: #f8fafc;
+            --muted: #272830;
+            --muted-foreground: #94a3b8;
+            --accent: #272830;
+            --accent-foreground: #f8fafc;
+            --destructive: #dc2828;
+            --success: #21c45d;
+            --info: #46a6b9;
+            --warning: #f59f0a;
+            --border: #272b38;
+            --input: #2d2e3e;
+            --ring: #a68577;
+            --radius: 12px;
+            --chart-1: #c4956a;
+            --chart-2: #5bb8c9;
+            --chart-3: #7d5eba;
+            --chart-4: #d19847;
+            --chart-5: #4db391;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft Yahei", "Arial", sans-serif;
+            background: var(--background);
+            color: var(--foreground);
+            min-height: 100vh;
+        }
+
+        .page-header {
+            background: var(--card);
+            padding: 20px 32px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .page-header-left h1 {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .page-header-left p {
+            font-size: 13px;
+            color: var(--muted-foreground);
+            margin-top: 4px;
+        }
+
+        .page-header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--muted-foreground);
+            background: var(--secondary);
+            padding: 8px 14px;
+            border-radius: 8px;
+        }
+
+        .page-header-right .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+        }
+
+        .content {
+            padding: 24px 32px;
+        }
+
+        .filters {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-label {
+            font-size: 13px;
+            color: var(--muted-foreground);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filter-label svg {
+            opacity: 0.6;
+        }
+
+        .filter-select {
+            background: var(--secondary);
+            border: 1px solid var(--border);
+            color: var(--foreground);
+            padding: 8px 32px 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            outline: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%2394a3b8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+        }
+
+        .filter-select:hover {
+            border-color: var(--primary);
+        }
+
+        .filters-right {
+            margin-left: auto;
+        }
+
+        .btn-export {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--secondary);
+            border: 1px solid var(--border);
+            color: var(--foreground);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-export:hover {
+            background: var(--accent);
+            border-color: var(--primary);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--border);
+        }
+
+        .stat-card.highlight::before {
+            background: var(--success);
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .stat-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .stat-change {
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .stat-change.up {
+            color: var(--success);
+        }
+
+        .stat-change.down {
+            color: var(--destructive);
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            line-height: 1.2;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--muted-foreground);
+        }
+
+        .charts-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .chart-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+        }
+
+        .charts-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .chart-card-full {
+            grid-column: 1 / -1;
+        }
+
+        .heatmap-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 3px;
+            font-size: 13px;
+        }
+
+        .heatmap-table th {
+            text-align: center;
+            padding: 8px 8px;
+            color: var(--muted-foreground);
+            font-weight: 500;
+            font-size: 12px;
+        }
+
+        .heatmap-table th:first-child {
+            text-align: left;
+            padding-left: 4px;
+        }
+
+        .heatmap-table td {
+            padding: 0;
+            text-align: center;
+        }
+
+        .heatmap-table td:first-child {
+            text-align: left;
+            font-weight: 500;
+            padding: 8px 4px;
+            white-space: nowrap;
+        }
+
+        .heatmap-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .heatmap-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 8px;
+            border-radius: 6px;
+            min-width: 44px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .heatmap-cell:hover {
+            transform: scale(1.08);
+            z-index: 10;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .heatmap-cell .tooltip {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(23, 27, 38, 0.95);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            pointer-events: none;
+        }
+
+        .heatmap-cell .tooltip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 6px solid transparent;
+            border-top-color: rgba(23, 27, 38, 0.95);
+        }
+
+        .heatmap-cell:hover .tooltip {
+            display: block;
+        }
+
+        .tooltip-title {
+            font-size: 11px;
+            color: var(--muted-foreground);
+            margin-bottom: 6px;
+        }
+
+        .tooltip-value {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--foreground);
+        }
+
+        .tooltip-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .heatmap-slider {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: linear-gradient(90deg, 
+                rgba(196,149,106,0.2) 0%, 
+                rgba(196,149,106,0.5) 50%, 
+                rgba(196,149,106,0.8) 100%);
+            border-radius: 3px;
+            outline: none;
+            margin-top: 12px;
+            cursor: pointer;
+        }
+
+        .heatmap-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--foreground);
+            border: 2px solid var(--primary);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .heatmap-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--foreground);
+            border: 2px solid var(--primary);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .heatmap-slider-container {
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+
+        .heatmap-slider {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: linear-gradient(90deg, 
+                rgba(196,149,106,0.2) 0%, 
+                rgba(196,149,106,0.5) 50%, 
+                rgba(196,149,106,0.8) 100%);
+            border-radius: 3px;
+            outline: none;
+            margin-top: 12px;
+            cursor: pointer;
+        }
+
+        .heatmap-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--foreground);
+            border: 2px solid var(--primary);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .heatmap-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--foreground);
+            border: 2px solid var(--primary);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .heatmap-slider-container {
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+
+        .heatmap-card-scroll {
+            overflow-x: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .heatmap-card-scroll::-webkit-scrollbar {
+            display: none;
+        }
+
+        .heatmap-legend {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .heatmap-legend-bar {
+            display: flex;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            width: 180px;
+        }
+
+        .heatmap-legend-bar span {
+            flex: 1;
+        }
+
+        .heatmap-legend-labels {
+            display: flex;
+            justify-content: space-between;
+            width: 180px;
+            font-size: 10px;
+            color: var(--muted-foreground);
+            margin-top: 4px;
+        }
+
+        .ai-insights {
+            margin-bottom: 24px;
+        }
+
+        .ai-insights-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .insight-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .insight-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .insight-content h4 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .insight-content p {
+            font-size: 13px;
+            color: var(--muted-foreground);
+            line-height: 1.5;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-danger {
+            background: rgba(220, 40, 40, 0.15);
+            color: #f87171;
+        }
+
+        .badge-success {
+            background: rgba(33, 196, 93, 0.15);
+            color: #4ade80;
+        }
+
+        .badge-warning {
+            background: rgba(245, 159, 10, 0.15);
+            color: #fbbf24;
+        }
+
+        @media (max-width: 1200px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .charts-row,
+            .charts-row-2 {
+                grid-template-columns: 1fr;
+            }
+            .insights-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .content {
+                padding: 16px;
+            }
+            .page-header {
+                flex-direction: column;
+                gap: 12px;
+                align-items: flex-start;
+            }
+        }
+
+        canvas {
+            cursor: crosshair;
+        }
+
+        .chartjs-legend-item {
+            cursor: pointer !important;
+            transition: all 0.2s ease;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+
+        .chartjs-legend-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .chartjs-legend-item.hidden {
+            opacity: 0.4;
+        }
+
+        .chartjs-legend-item.hidden .chartjs-legend-box {
+            background: rgba(255, 255, 255, 0.2) !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <div class="page-header-left">
+            <h1>数据分析与决策支持系统</h1>
+            <p>Obsidian 插件数据驱动决策平台</p>
+        </div>
+        <div class="page-header-right">
+            <span class="dot"></span>
+            数据更新: 2024-01-15 14:30
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="filters">
+            <div class="filter-group">
+                <span class="filter-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6"/>
+                        <line x1="8" y1="2" x2="8" y2="6"/>
+                        <line x1="3" y1="10" x2="21" y2="10"/>
+                    </svg>
+                    时间范围
+                </span>
+                <select class="filter-select">
+                    <option>今日</option>
+                    <option>本周</option>
+                    <option>本月</option>
+                    <option>自定义</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <span class="filter-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="22,3 2,3 10,12.46 10,19 14,21 14,12.46"/>
+                    </svg>
+                    渠道
+                </span>
+                <select class="filter-select">
+                    <option>直接下载</option>
+                    <option>GitHub</option>
+                    <option>Obsidian市场</option>
+                    <option>全部渠道</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <span class="filter-label">版本</span>
+                <select class="filter-select">
+                    <option>v2.3.x</option>
+                    <option>v2.2.x</option>
+                    <option>v2.1.x</option>
+                </select>
+            </div>
+            <div class="filters-right">
+                <button class="btn-export">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                        <polyline points="14,2 14,8 20,8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                    </svg>
+                    导出报告
+                </button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: rgba(196, 149, 106, 0.15); color: var(--primary);">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 00-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 010 7.75"/>
+                    </svg>
+                </div>
+                <div class="stat-change up">+8.2%</div>
+                <div class="stat-value">12,847</div>
+                <div class="stat-label">日活跃用户 (DAU)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: rgba(196, 149, 106, 0.15); color: var(--primary);">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                    </svg>
+                </div>
+                <div class="stat-change up">+2.1%</div>
+                <div class="stat-value">68.4%</div>
+                <div class="stat-label">7日留存率</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: rgba(196, 149, 106, 0.15); color: var(--primary);">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>
+                    </svg>
+                </div>
+                <div class="stat-change down">-3.5%</div>
+                <div class="stat-value">42</div>
+                <div class="stat-label">NPS 净推荐值</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: rgba(196, 149, 106, 0.15); color: var(--primary);">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                        <polyline points="7,10 12,15 17,10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                </div>
+                <div class="stat-change up">+15.3%</div>
+                <div class="stat-value">156,832</div>
+                <div class="stat-label">总下载量</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: rgba(196, 149, 106, 0.15); color: var(--primary);">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                    </svg>
+                </div>
+                <div class="stat-change up">+5.2%</div>
+                <div class="stat-value">快速笔记 78%</div>
+                <div class="stat-label">功能使用率 Top1</div>
+            </div>
+            <div class="stat-card highlight">
+                <div class="stat-icon" style="background: rgba(196, 149, 106, 0.15); color: var(--primary);">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                </div>
+                <div class="stat-change down">-0.15%</div>
+                <div class="stat-value">0.82%</div>
+                <div class="stat-label">平均错误率</div>
+            </div>
+        </div>
+
+        <div class="charts-row">
+            <div class="chart-card">
+                <h3 class="chart-title">下载趋势分析</h3>
+                <div class="chart-container">
+                    <canvas id="downloadTrendChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3 class="chart-title">渠道分布</h3>
+                <div class="chart-container">
+                    <canvas id="channelPieChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+            <div class="chart-card chart-card-full" style="margin-bottom: 24px;">
+            <h3 class="chart-title">用户留存率曲线</h3>
+            <div class="chart-container" style="height: 280px;">
+                <canvas id="retentionChart"></canvas>
+            </div>
+        </div>
+
+        <div class="charts-row-2">
+            <div class="chart-card">
+                <h3 class="chart-title">功能热度排行</h3>
+                <div class="chart-container" style="height: 280px;">
+                    <canvas id="featureBarChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3 class="chart-title">功能使用时长分布</h3>
+                <div class="heatmap-card-scroll">
+                    <table class="heatmap-table">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>0-30s</th>
+                                <th>30-60s</th>
+                                <th>1-2m</th>
+                                <th>2-5m</th>
+                                <th>5-10m</th>
+                                <th>10m+</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>快速笔记</td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.25); color: rgba(255,255,255,0.9);">
+                                        15
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                0-30s <span style="margin-left: auto; font-size: 16px;">15</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.35); color: rgba(255,255,255,0.9);">
+                                        20
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                30-60s <span style="margin-left: auto; font-size: 16px;">20</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.5); color: rgba(255,255,255,0.9);">
+                                        25
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                1-2m <span style="margin-left: auto; font-size: 16px;">25</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.55); color: rgba(255,255,255,0.9);">
+                                        25
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                2-5m <span style="margin-left: auto; font-size: 16px;">25</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.25); color: rgba(255,255,255,0.9);">
+                                        10
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                5-10m <span style="margin-left: auto; font-size: 16px;">10</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.15); color: rgba(255,255,255,0.8);">
+                                        5
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                10m+ <span style="margin-left: auto; font-size: 16px;">5</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>日历视图</td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.6); color: rgba(255,255,255,0.9);">
+                                        35
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                0-30s <span style="margin-left: auto; font-size: 16px;">35</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.55); color: rgba(255,255,255,0.9);">
+                                        30
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                30-60s <span style="margin-left: auto; font-size: 16px;">30</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.4); color: rgba(255,255,255,0.9);">
+                                        20
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                1-2m <span style="margin-left: auto; font-size: 16px;">20</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.25); color: rgba(255,255,255,0.9);">
+                                        10
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                2-5m <span style="margin-left: auto; font-size: 16px;">10</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.12); color: rgba(255,255,255,0.8);">
+                                        3
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                5-10m <span style="margin-left: auto; font-size: 16px;">3</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.08); color: rgba(255,255,255,0.7);">
+                                        2
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                10m+ <span style="margin-left: auto; font-size: 16px;">2</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>标签系统</td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.45); color: rgba(255,255,255,0.9);">
+                                        25
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                0-30s <span style="margin-left: auto; font-size: 16px;">25</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.6); color: rgba(255,255,255,0.9);">
+                                        35
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                30-60s <span style="margin-left: auto; font-size: 16px;">35</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.45); color: rgba(255,255,255,0.9);">
+                                        25
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                1-2m <span style="margin-left: auto; font-size: 16px;">25</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.22); color: rgba(255,255,255,0.9);">
+                                        10
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                2-5m <span style="margin-left: auto; font-size: 16px;">10</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.1); color: rgba(255,255,255,0.8);">
+                                        3
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                5-10m <span style="margin-left: auto; font-size: 16px;">3</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.08); color: rgba(255,255,255,0.7);">
+                                        2
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                10m+ <span style="margin-left: auto; font-size: 16px;">2</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>数据同步</td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.55); color: rgba(255,255,255,0.9);">
+                                        30
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                0-30s <span style="margin-left: auto; font-size: 16px;">30</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.7); color: rgba(255,255,255,0.95);">
+                                        40
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                30-60s <span style="margin-left: auto; font-size: 16px;">40</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.4); color: rgba(255,255,255,0.9);">
+                                        20
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                1-2m <span style="margin-left: auto; font-size: 16px;">20</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.18); color: rgba(255,255,255,0.85);">
+                                        7
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                2-5m <span style="margin-left: auto; font-size: 16px;">7</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.1); color: rgba(255,255,255,0.8);">
+                                        2
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                5-10m <span style="margin-left: auto; font-size: 16px;">2</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.06); color: rgba(255,255,255,0.7);">
+                                        1
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                10m+ <span style="margin-left: auto; font-size: 16px;">1</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>模板管理</td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.75); color: rgba(255,255,255,0.95);">
+                                        45
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                0-30s <span style="margin-left: auto; font-size: 16px;">45</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.6); color: rgba(255,255,255,0.9);">
+                                        35
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                30-60s <span style="margin-left: auto; font-size: 16px;">35</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.3); color: rgba(255,255,255,0.9);">
+                                        15
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                1-2m <span style="margin-left: auto; font-size: 16px;">15</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.12); color: rgba(255,255,255,0.8);">
+                                        3
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                2-5m <span style="margin-left: auto; font-size: 16px;">3</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.06); color: rgba(255,255,255,0.7);">
+                                        1
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                5-10m <span style="margin-left: auto; font-size: 16px;">1</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="heatmap-cell" style="background: rgba(196,149,106,0.06); color: rgba(255,255,255,0.7);">
+                                        1
+                                        <div class="tooltip">
+                                            <div class="tooltip-title">用户占比</div>
+                                            <div class="tooltip-value">
+                                                <span class="tooltip-dot" style="background: var(--chart-1);"></span>
+                                                10m+ <span style="margin-left: auto; font-size: 16px;">1</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="heatmap-slider-container">
+                        <div class="heatmap-legend">
+                            <div class="heatmap-legend-bar">
+                                <span style="background: rgba(196,149,106,0.1);"></span>
+                                <span style="background: rgba(196,149,106,0.25);"></span>
+                                <span style="background: rgba(196,149,106,0.4);"></span>
+                                <span style="background: rgba(196,149,106,0.55);"></span>
+                                <span style="background: rgba(196,149,106,0.7);"></span>
+                                <span style="background: rgba(196,149,106,0.85);"></span>
+                            </div>
+                            <div class="heatmap-legend-labels">
+                                <span>0</span>
+                                <span>10</span>
+                                <span>20</span>
+                                <span>30</span>
+                                <span>40</span>
+                                <span>50+</span>
+                            </div>
+                        </div>
+                        <input type="range" class="heatmap-slider" min="0" max="50" value="50">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="charts-row-2">
+            <div class="chart-card">
+                <h3 class="chart-title">竞品能力对比</h3>
+                <div class="chart-container">
+                    <canvas id="radarChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3 class="chart-title">市场份额与用户评分</h3>
+                <div class="chart-container">
+                    <canvas id="marketShareChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="ai-insights">
+            <h3 class="ai-insights-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="16" x2="12" y2="12"/>
+                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                AI 智能洞察
+            </h3>
+            <div class="insights-grid">
+                <div class="insight-card">
+                    <div class="insight-icon" style="background: rgba(248, 113, 113, 0.15); color: #f87171;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                    </div>
+                    <div class="insight-content">
+                        <h4>用户流失预警 <span class="badge badge-danger">高风险</span></h4>
+                        <p>7日留存率下降超过10%，建议检查近期版本更新</p>
+                    </div>
+                </div>
+                <div class="insight-card">
+                    <div class="insight-icon" style="background: rgba(74, 222, 128, 0.15); color: #4ade80;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/>
+                            <polyline points="16,7 22,7 22,13"/>
+                        </svg>
+                    </div>
+                    <div class="insight-content">
+                        <h4>功能热度趋势 <span class="badge badge-success">机会点</span></h4>
+                        <p>「快速笔记」功能使用增长52%，成为黑马功能</p>
+                    </div>
+                </div>
+                <div class="insight-card">
+                    <div class="insight-icon" style="background: rgba(251, 191, 36, 0.15); color: #fbbf24;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12,6 12,12 16,14"/>
+                        </svg>
+                    </div>
+                    <div class="insight-content">
+                        <h4>竞品动态分析 <span class="badge badge-warning">需关注</span></h4>
+                        <p>竞品A新增AI功能，市场份额提升3个百分点</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chartTextColor = '#94a3b8';
+        const chartGridColor = 'rgba(255,255,255,0.06)';
+
+        Chart.defaults.color = chartTextColor;
+        Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft Yahei", sans-serif';
+
+        const tooltipStyle = {
+            backgroundColor: 'rgba(23, 27, 38, 0.95)',
+            titleColor: '#f8fafc',
+            bodyColor: '#94a3b8',
+            borderColor: 'rgba(255,255,255,0.1)',
+            borderWidth: 1,
+            padding: 12,
+            cornerRadius: 8,
+            displayColors: true,
+            boxWidth: 8,
+            boxHeight: 8,
+            boxPadding: 4,
+            usePointStyle: true,
+            titleFont: { size: 13, weight: '600' },
+            bodyFont: { size: 12 },
+            bodySpacing: 6
+        };
+
+        const crosshairPlugin = {
+            id: 'crosshair',
+            afterDraw: function(chart) {
+                if (chart.tooltip && chart.tooltip.opacity > 0) {
+                    const ctx = chart.ctx;
+                    const x = chart.tooltip.caretX;
+                    const y = chart.tooltip.caretY;
+                    const topY = chart.scales.y ? chart.scales.y.top : chart.scales.r ? chart.scales.r.top : 0;
+                    const bottomY = chart.scales.y ? chart.scales.y.bottom : chart.scales.r ? chart.scales.r.bottom : chart.height;
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.setLineDash([4, 4]);
+                    ctx.moveTo(x, topY);
+                    ctx.lineTo(x, bottomY);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+        };
+
+        const legendConfig = {
+            display: true,
+            position: 'bottom',
+            labels: {
+                color: chartTextColor,
+                padding: 20,
+                usePointStyle: true,
+                pointStyle: 'circle',
+                pointStyleWidth: 16,
+                font: { size: 12 },
+                cursor: 'pointer'
+            },
+            onClick: function(e, legendItem, legend) {
+                e.native.stopPropagation();
+                const index = legendItem.datasetIndex;
+                const ci = legend.chart;
+                const meta = ci.getDatasetMeta(index);
+
+                meta.hidden = meta.hidden === null ? !ci.data.datasets[index].hidden : null;
+
+                ci.update();
+            },
+            onHover: function(e, legendItem, legend) {
+                e.native.target.style.cursor = 'pointer';
+                legend.labels.forEach(function(label, i) {
+                    if (i === legendItem.datasetIndex) {
+                        label.fontWeight = '700';
+                    } else {
+                        label.fontWeight = '400';
+                    }
+                });
+                legend.chart.update();
+            },
+            onLeave: function(e, legendItem, legend) {
+                legend.labels.forEach(function(label) {
+                    label.fontWeight = '400';
+                });
+                legend.chart.update();
+            }
+        };
+
+        new Chart(document.getElementById('downloadTrendChart'), {
+            type: 'line',
+            data: {
+                labels: ['01-08', '01-09', '01-10', '01-11', '01-12', '01-13', '01-14', '01-15'],
+                datasets: [
+                    {
+                        label: 'GitHub',
+                        data: [320, 300, 310, 340, 380, 420, 410, 440],
+                        borderColor: '#c4956a',
+                        backgroundColor: 'rgba(196,149,106,0.08)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        pointHoverBackgroundColor: '#c4956a',
+                        pointHoverBorderColor: '#fff',
+                        pointHoverBorderWidth: 2,
+                        borderWidth: 2.5
+                    },
+                    {
+                        label: 'Obsidian市场',
+                        data: [200, 180, 220, 250, 280, 300, 310, 340],
+                        borderColor: '#5bb8c9',
+                        backgroundColor: 'rgba(91,184,201,0.08)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        pointHoverBackgroundColor: '#5bb8c9',
+                        pointHoverBorderColor: '#fff',
+                        pointHoverBorderWidth: 2,
+                        borderWidth: 2.5
+                    },
+                    {
+                        label: '直接下载',
+                        data: [150, 200, 240, 180, 170, 160, 175, 200],
+                        borderColor: '#7d5eba',
+                        backgroundColor: 'rgba(125,94,186,0.08)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        pointHoverBackgroundColor: '#7d5eba',
+                        pointHoverBorderColor: '#fff',
+                        pointHoverBorderWidth: 2,
+                        borderWidth: 2.5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 1200,
+                    easing: 'easeInOutQuart',
+                    delay: function(ctx) {
+                        if (ctx.type === 'data') {
+                            return ctx.dataIndex * 100 + ctx.datasetIndex * 250;
+                        }
+                        return 0;
+                    }
+                
+                
+                
+                },
+                    
+        
+            
+
+                plugins: {
+                    legend: legendConfig,
+                    tooltip: {
+                        ...tooltipStyle,
+                        callbacks: {
+                            title: function(items) { return items[0].label; },
+                            label: function(item) {
+                                return ' ' + item.dataset.label + ': ' + item.formattedValue + ' 次';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: chartGridColor, drawBorder: false },
+                        ticks: { font: { size: 11 }, padding: 8 }
+                    },
+                    y: {
+                        grid: { color: chartGridColor, drawBorder: false },
+                        ticks: { font: { size: 11 }, padding: 8 },
+                        beginAtZero: true
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                }
+            },
+            
+            plugins: [crosshairPlugin]
+        });
+        
+
+        new Chart(document.getElementById('channelPieChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['GitHub', 'Obsidian市场', '直接下载', '其他'],
+                datasets: [{
+                    data: [35, 30, 25, 10],
+                    backgroundColor: ['#c4956a', '#5bb8c9', '#7d5eba', '#d19847'],
+                    borderWidth: 2,
+                    borderColor: '#171b26',
+                    hoverOffset: 8,
+                    hoverBorderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '62%',
+                animation: {
+                    animateRotate: true,
+                    animateScale: true,
+                    duration: 1200,
+                    easing: 'easeInOutQuart',
+                    delay: function(ctx) {
+                        if (ctx.type === 'data') {
+                            return ctx.dataIndex * 150;
+                        }
+                        return 0;
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            pointStyleWidth: 16,
+                            font: { size: 12 },
+                            color: chartTextColor,
+                            cursor: 'pointer'
+                        },
+                        onClick: function(e, legendItem, legend) {
+                            e.native.stopPropagation();
+                            const index = legendItem.index;
+                            const ci = legend.chart;
+                            const meta = ci.getDatasetMeta(0);
+                            meta.data[index].hidden = !meta.data[index].hidden;
+                            ci.update();
+                        },
+                        onHover: function(e, legendItem, legend) {
+                            e.native.target.style.cursor = 'pointer';
+                            legend.labels.forEach(function(label, i) {
+                                if (i === legendItem.index) {
+                                    label.fontWeight = '700';
+                                } else {
+                                    label.fontWeight = '400';
+                                }
+                            });
+                            legend.chart.update();
+                        },
+                        onLeave: function(e, legendItem, legend) {
+                            legend.labels.forEach(function(label) {
+                                label.fontWeight = '400';
+                            });
+                            legend.chart.update();
+                        }
+                    },
+                    tooltip: {
+                        ...tooltipStyle,
+                        callbacks: {
+                            label: function(item) {
+                                const total = item.dataset.data.reduce((a, b) => a + b, 0);
+                                const value = item.raw;
+                                const percentage = ((value / total) * 100).toFixed(1);
+                                return ' ' + item.label + ': ' + percentage + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('retentionChart'), {
+            type: 'line',
+            data: {
+                labels: ['第1天', '第3天', '第7天', '第14天', '第30天', '第60天', '第90天'],
+                datasets: [
+                    {
+                        label: '新用户留存',
+                        data: [100, 78, 58, 46, 35, 25, 20],
+                        borderColor: '#c4956a',
+                        backgroundColor: 'rgba(196,149,106,0.08)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        pointHoverBackgroundColor: '#c4956a',
+                        pointHoverBorderColor: '#fff',
+                        pointHoverBorderWidth: 2,
+                        borderWidth: 2.5
+                    },
+                    {
+                        label: '老用户留存',
+                        data: [100, 88, 75, 66, 58, 50, 46],
+                        borderColor: '#5bb8c9',
+                        backgroundColor: 'rgba(91,184,201,0.08)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        pointHoverBackgroundColor: '#5bb8c9',
+                        pointHoverBorderColor: '#fff',
+                        pointHoverBorderWidth: 2,
+                        borderWidth: 2.5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 1200,
+                    easing: 'easeInOutQuart',
+                    delay: function(ctx) {
+                        if (ctx.type === 'data') {
+                            return ctx.dataIndex * 120 + ctx.datasetIndex * 300;
+                        }
+                        return 0;
+                    }
+                },
+                plugins: {
+                    legend: legendConfig,
+                    tooltip: {
+                        ...tooltipStyle,
+                        callbacks: {
+                            title: function(items) { return items[0].label; },
+                            label: function(item) {
+                                return ' ' + item.dataset.label + ': ' + item.formattedValue + '%';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: chartGridColor, drawBorder: false },
+                        ticks: { font: { size: 11 }, padding: 8 }
+                    },
+                    y: {
+                        grid: { color: chartGridColor, drawBorder: false },
+                        ticks: {
+                            font: { size: 11 },
+                            callback: function(value) { return value + '%'; },
+                            padding: 8
+                        },
+                        min: 0,
+                        max: 100
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                }
+            },
+            plugins: [crosshairPlugin]
+        });
+
+        new Chart(document.getElementById('featureBarChart'), {
+            type: 'bar',
+            data: {
+                labels: ['模板管理', '数据同步', '标签系统', '日历视图', '快速笔记'],
+                datasets: [{
+                    label: '使用次数',
+                    data: [2800, 3600, 4200, 6200, 12543],
+                    backgroundColor: function(ctx) {
+                        const chart = ctx.chart;
+                        const {ctx: canvasCtx, chartArea} = chart;
+                        if (!chartArea) return 'rgba(196,149,106,0.7)';
+                        const gradient = canvasCtx.createLinearGradient(chartArea.left, 0, chartArea.right, 0);
+                        gradient.addColorStop(0, 'rgba(196,149,106,0.4)');
+                        gradient.addColorStop(1, 'rgba(196,149,106,0.8)');
+                        return gradient;
+                    },
+                    borderRadius: 6,
+                    borderSkipped: false,
+                    barThickness: 32,
+                    hoverBackgroundColor: 'rgba(196,149,106,1)'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                animation: {
+                    duration: 1200,
+                    easing: 'easeInOutQuart',
+                    delay: function(ctx) {
+                        if (ctx.type === 'data') {
+                            return ctx.dataIndex * 150;
+                        }
+                        return 0;
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        ...tooltipStyle,
+                        callbacks: {
+                            label: function(item) {
+                                return ' 使用次数: ' + item.formattedValue;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: chartGridColor, drawBorder: false },
+                        ticks: {
+                            font: { size: 11 },
+                            callback: function(value) {
+                                if (value >= 1000) return (value / 1000).toFixed(0) + 'k';
+                                return value;
+                            },
+                            padding: 8
+                        },
+                        beginAtZero: true
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: { font: { size: 12 }, padding: 8 }
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                }
+            }
+        });
+
+        new Chart(document.getElementById('radarChart'), {
+            type: 'radar',
+            data: {
+                labels: ['功能完整性', '社区活跃度', '更新频率', '性能表现', '用户体验'],
+                datasets: [
+                    {
+                        label: '我们的产品',
+                        data: [85, 70, 80, 75, 88],
+                        borderColor: '#c4956a',
+                        backgroundColor: 'rgba(196,149,106,0.15)',
+                        pointBackgroundColor: '#c4956a',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 1,
+                        borderWidth: 2.5,
+                        pointRadius: 4,
+                        pointHoverRadius: 7
+                    },
+                    {
+                        label: '竞品A',
+                        data: [80, 85, 70, 72, 75],
+                        borderColor: '#5bb8c9',
+                        backgroundColor: 'rgba(91,184,201,0.1)',
+                        pointBackgroundColor: '#5bb8c9',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 1,
+                        borderWidth: 2,
+                        pointRadius: 3,
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: '竞品B',
+                        data: [65, 60, 75, 80, 70],
+                        borderColor: '#7d5eba',
+                        backgroundColor: 'rgba(125,94,186,0.1)',
+                        pointBackgroundColor: '#7d5eba',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 1,
+                        borderWidth: 2,
+                        pointRadius: 3,
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: '竞品C',
+                        data: [70, 50, 65, 68, 72],
+                        borderColor: '#d19847',
+                        backgroundColor: 'rgba(209,152,71,0.1)',
+                        pointBackgroundColor: '#d19847',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 1,
+                        borderWidth: 2,
+                        pointRadius: 3,
+                        pointHoverRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 1200,
+                    easing: 'easeInOutQuart',
+                    delay: function(ctx) {
+                        if (ctx.type === 'data') {
+                            return ctx.dataIndex * 100 + ctx.datasetIndex * 200;
+                        }
+                        return 0;
+                    }
+                },
+                plugins: {
+                    legend: legendConfig,
+                    tooltip: {
+                        ...tooltipStyle,
+                        callbacks: {
+                            label: function(item) {
+                                return ' ' + item.dataset.label + ': ' + item.raw + ' 分';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    r: {
+                        grid: { color: chartGridColor },
+                        angleLines: { color: chartGridColor },
+                        pointLabels: { font: { size: 11 }, color: chartTextColor },
+                        ticks: { display: false, backdropColor: 'transparent' },
+                        suggestedMin: 0,
+                        suggestedMax: 100
+                    }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('marketShareChart'), {
+            type: 'bar',
+            data: {
+                labels: ['我们的产品', '竞品A', '竞品B', '竞品C', '竞品D'],
+                datasets: [
+                    {
+                        label: '市场份额',
+                        data: [28, 22, 18, 15, 12],
+                        backgroundColor: function(ctx) {
+                            const chart = ctx.chart;
+                            const {ctx: canvasCtx, chartArea} = chart;
+                            if (!chartArea) return 'rgba(196,149,106,0.7)';
+                            const gradient = canvasCtx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+                            gradient.addColorStop(0, 'rgba(196,149,106,0.4)');
+                            gradient.addColorStop(1, 'rgba(196,149,106,0.8)');
+                            return gradient;
+                        },
+                        borderRadius: 6,
+                        borderSkipped: false,
+                        barThickness: 28,
+                        hoverBackgroundColor: 'rgba(196,149,106,1)',
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: '用户评分',
+                        data: [4.2, 3.8, 3.5, 4.0, 3.2],
+                        type: 'line',
+                        borderColor: '#5bb8c9',
+                        backgroundColor: 'transparent',
+                        pointBackgroundColor: '#5bb8c9',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        borderWidth: 2.5,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        pointHoverBackgroundColor: '#5bb8c9',
+                        pointHoverBorderColor: '#fff',
+                        pointHoverBorderWidth: 2,
+                        tension: 0.4,
+                        fill: false,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 1200,
+                    easing: 'easeInOutQuart',
+                    delay: function(ctx) {
+                        if (ctx.type === 'data') {
+                            return ctx.dataIndex * 120 + ctx.datasetIndex * 300;
+                        }
+                        return 0;
+                    }
+                },
+                plugins: {
+                    legend: legendConfig,
+                    tooltip: {
+                        ...tooltipStyle,
+                        callbacks: {
+                            label: function(item) {
+                                if (item.dataset.label === '市场份额') {
+                                    return ' 市场份额: ' + item.formattedValue + '%';
+                                }
+                                return ' 用户评分: ' + item.formattedValue + ' 分';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 11 }, padding: 8 }
+                    },
+                    y: {
+                        position: 'left',
+                        grid: { color: chartGridColor, drawBorder: false },
+                        ticks: {
+                            font: { size: 11 },
+                            callback: function(value) { return value + '%'; },
+                            padding: 8
+                        },
+                        beginAtZero: true,
+                        max: 30,
+                        title: {
+                            display: true,
+                            text: '份额(%)',
+                            font: { size: 11 },
+                            color: chartTextColor
+                        }
+                    },
+                    y1: {
+                        position: 'right',
+                        grid: { display: false },
+                        ticks: {
+                            font: { size: 11 },
+                            stepSize: 1,
+                            padding: 8
+                        },
+                        beginAtZero: true,
+                        max: 5,
+                        title: {
+                            display: true,
+                            text: '评分',
+                            font: { size: 11 },
+                            color: chartTextColor
+                        }
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                }
+            },
+            plugins: [crosshairPlugin]
+        });
+    </script>
+</body>
+</html>
